@@ -12,7 +12,4 @@ int main() {
     for (int i = 1; i <= 20; i++) {
         cout << "|" << setw(60) << right << "|\n";
     }
-    for (int i = 1; i <= 60; i++) {
-        cout << "_";
-    }
 }
