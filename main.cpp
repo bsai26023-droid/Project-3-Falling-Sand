@@ -2,10 +2,12 @@
 #include <iostream>
 #include <iomanip>
 #include <string>
+#include <conio.h>
 using namespace std;
 const int rows = 20;
 const int cols = 40;
-
+int cursorRow = 10;
+int cursorCol = 20;
 struct Material {
     char grid[rows][cols];
     char empty = '.';
@@ -25,11 +27,15 @@ void NewGrid() {
 void ShowGrid() {
     for (int row = 0; row < rows; row++) {
         for (int col = 0; col < cols; col++) {
+            if ( row == cursorRow && col == cursorCol ) {
+                cout << "X";
+                continue;
+            }
             cout << m.grid[row][col];
         } cout << endl;
     }
 }
-void PrintMenu() {
+void PrintmainMenu() {
     cout << "=======================================" << endl;
     cout << "\tFALLING SAND SIMULATION" << endl;
     cout << "=======================================" << endl;
@@ -49,14 +55,30 @@ void PrintMenu() {
     cout << "========================================" << endl;
     ShowGrid();
 }
+void MoveCursor(char key) {
+    if (key == 'w' && cursorRow > 0) {
+        cursorRow--;
+    } else if (key == 's' && cursorRow < rows - 1) {
+        cursorRow++;
+    }
+    else if (key == 'd' && cursorCol < cols - 1) {
+        cursorCol++;
+    } else if (key == 'a' && cursorCol > 0) {
+        cursorCol--;
+    }
+}
+void PrintMenu() {
+    cout << "Selected Material: ";
+}
 int main() {
     NewGrid();
-    PrintMenu();
-    char choice;
-    cin >> choice;
-    switch (choice) {
-        case '1': {
-            
+    PrintmainMenu();
+    char key;
+    while(true) {
+        if (_kbhit()) {
+            key = _getch();
+            MoveCursor(key);
+            ShowGrid();
         }
     }
 }
