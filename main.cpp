@@ -11,10 +11,13 @@ int cursorCol = 20;
 struct Material {
     char grid[rows][cols];
     char empty = '.';
-    char fire = 'f';
-    char water = 'w';
-    char stone = 'o';
-    char sand = 's';
+    char fire = 'F';
+    char water = 'W';
+    char stone = 'O';
+    char sand = 'S';
+    char selected = '.';
+    string status = "paused";
+    int speed = 1;
 };
 Material m;
 void NewGrid() {
@@ -67,8 +70,27 @@ void MoveCursor(char key) {
         cursorCol--;
     }
 }
-void PrintMenu() {
-    cout << "Selected Material: ";
+void UpdateSpeed(char key) {
+    if (key == '-') {
+        m.speed--;
+    } else if (key == '+') {
+        m.speed++;
+    }
+}
+void ChangeMaterial(char key) {
+    if (key == '1'){
+        m.selected = m.sand;
+    } else if (key == '2') {
+        m.selected = m.water;
+    } else if (key == '3') {
+        m.selected = m.stone;
+    } else if (key == '4') {
+        m.selected = m.fire;
+    }
+}
+void PlaceMaterial() {
+    m.grid[cursorRow][cursorCol] = m.selected;
+    cursorCol++;
 }
 int main() {
     NewGrid();
@@ -77,8 +99,18 @@ int main() {
     while(true) {
         if (_kbhit()) {
             key = _getch();
-            MoveCursor(key);
-            ShowGrid();
+            if (key == 'w' || key == 'a' || key == 'd' || key == 's') {
+                MoveCursor(key);
+                ShowGrid();
+            } else if (key == '-'|| key == '+') {
+                UpdateSpeed(key);
+            } else if (key == '1' || key == '2' || key == '3' || key == '4') {
+                ChangeMaterial(key);
+            } else if (key == ' ') {
+                PlaceMaterial();
+                ShowGrid();
+            }
+
         }
     }
 }
