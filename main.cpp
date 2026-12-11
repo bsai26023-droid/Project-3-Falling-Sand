@@ -3,6 +3,7 @@
 #include <iomanip>
 #include <string>
 #include <conio.h>
+#include <windows.h>
 using namespace std;
 const int rows = 20;
 const int cols = 40;
@@ -15,7 +16,7 @@ struct Material {
     char water = 'W';
     char stone = 'O';
     char sand = 'S';
-    char selected = '.';
+    char selected = 'S';
     string status = "paused";
     int speed = 1;
 };
@@ -30,7 +31,7 @@ void NewGrid() {
 void ShowGrid() {
     for (int row = 0; row < rows; row++) {
         for (int col = 0; col < cols; col++) {
-            if ( row == cursorRow && col == cursorCol ) {
+            if ( row == cursorRow && col == cursorCol && m.grid[row][col] == '.' ) {
                 cout << "X";
                 continue;
             }
@@ -51,7 +52,7 @@ void PrintmainMenu() {
     cout << "SPACE: PLACE MATERIAL" << endl;
     cout << "P: PAUSE/UNPAUSE" << endl;
     cout << "N: SINGLE STEP" << endl;
-    cout << "+/-: ADJUST SPEED" << endl;
+    cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
     cout << "Q: QUIT" << endl;
     cout << "========================================" << endl;
     cout << "\t\tGRID" << endl;
@@ -71,9 +72,9 @@ void MoveCursor(char key) {
     }
 }
 void UpdateSpeed(char key) {
-    if (key == '-') {
+    if (key == '-' && m.speed > 1) {
         m.speed--;
-    } else if (key == '+') {
+    } else if (key == '+' && m.speed < 5) {
         m.speed++;
     }
 }
@@ -90,7 +91,36 @@ void ChangeMaterial(char key) {
 }
 void PlaceMaterial() {
     m.grid[cursorRow][cursorCol] = m.selected;
-    cursorCol++;
+}
+void changeStatus() {
+    if (m.status == "paused") {
+        m.status = "running";
+    } else {
+        m.status = "paused";
+    }
+}
+
+void checkSand(int i, int j) {
+    if (m.grid[i][j] != m.sand) {
+        return;
+    }
+    if (i < rows - 1 && m.grid[i+1][j] == m.empty) {
+        m.grid[i+1][j] = m.sand;
+        m.grid[i][j] = m.empty;
+    } else if (j < cols -1  && i < rows - 1 && m.grid[i+1][j+1] == m.empty) {
+        m.grid[i+1][j+1] = m.sand;
+        m.grid[i][j] = m.empty;
+    } else if ( i < rows - 1 && j > 0 && m.grid[i+1][j-1] == m.empty) {
+        m.grid[i+1][j-1] = m.sand;
+        m.grid[i][j] = m.empty;
+    }
+}
+void UpdateGrid() {
+    for (int i = rows - 1; i >= 0; i--) {
+        for (int j = 0; j < cols ; j++) {
+            checkSand(i,j);
+        }
+    }
 }
 int main() {
     NewGrid();
@@ -101,6 +131,7 @@ int main() {
             key = _getch();
             if (key == 'w' || key == 'a' || key == 'd' || key == 's') {
                 MoveCursor(key);
+                system("cls");
                 ShowGrid();
             } else if (key == '-'|| key == '+') {
                 UpdateSpeed(key);
@@ -108,9 +139,29 @@ int main() {
                 ChangeMaterial(key);
             } else if (key == ' ') {
                 PlaceMaterial();
+                system("cls");
+                ShowGrid();
+            } else if (key == 'p') {
+                changeStatus();
+            } else if (key == 'n' && m.status == "paused") {
+                UpdateGrid();
+                system("cls");
                 ShowGrid();
             }
-
+        }
+        if (m.status == "running") {
+            UpdateGrid();
+            if (m.speed == 1) {
+                Sleep(1000);
+            } else if (m.speed == 2) {
+                Sleep(500);
+            } else if (m.speed == 3) {
+                Sleep(333);
+            } else if (m.speed == 4) {
+                Sleep(250);
+            } else if (m.speed == 5) {
+                Sleep(200);
+            }
         }
     }
 }
