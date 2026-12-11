@@ -89,6 +89,7 @@ void ChangeMaterial(char key) {
         m.selected = m.fire;
     }
 }
+voidd
 void PlaceMaterial() {
     m.grid[cursorRow][cursorCol] = m.selected;
 }
