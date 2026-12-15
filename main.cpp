@@ -11,6 +11,7 @@ int cursorRow = 10;
 int cursorCol = 20;
 struct Material {
     char grid[rows][cols];
+    int fireloc[rows][cols];
     char empty = '.';
     char fire = 'F';
     char water = 'W';
@@ -21,6 +22,8 @@ struct Material {
     string status = "paused";
     int speed = 1;
     int step = 0;
+    bool reversescan = false;
+    bool reversedirection = false;
 };
 Material m;
 void NewGrid() {
@@ -53,6 +56,7 @@ void PrintmainMenu() {
     cout << "4: SELECT FIRE" << endl;
     cout << "5: SELECT WOOD" << endl;
     cout << "SPACE: PLACE MATERIAL" << endl;
+    cout << "E: ERASE MATERIAL" << endl;
     cout << "P: PAUSE/UNPAUSE" << endl;
     cout << "N: SINGLE STEP" << endl;
     cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
@@ -96,6 +100,9 @@ void ChangeMaterial(char key) {
 }
 void PlaceMaterial() {
     m.grid[cursorRow][cursorCol] = m.selected;
+    if (m.selected == m.fire) {
+        m.fireloc[cursorRow][cursorCol] = m.step;
+    }
 }
 void changeStatus() {
     if (m.status == "paused") {
@@ -115,12 +122,25 @@ void checkSand(int i, int j) {
         m.grid[i+1][j] = m.sand;
         m.grid[i][j] = m.empty;
         m.grid[i][j] = temp;
-    } else if (j < cols -1  && i < rows - 1 && m.grid[i+1][j+1] == m.empty) {
-        m.grid[i+1][j+1] = m.sand;
-        m.grid[i][j] = m.empty;
-    } else if ( i < rows - 1 && j > 0 && m.grid[i+1][j-1] == m.empty) {
-        m.grid[i+1][j-1] = m.sand;
-        m.grid[i][j] = m.empty;
+    } else if (m.reversedirection == false) {
+        if (j < cols - 1 && m.grid[i+1][j+1] == m.empty) {
+            m.grid[i+1][j+1] = m.sand;
+            m.grid[i][j] = m.empty;
+        }
+        else if (j > 0 && m.grid[i+1][j-1] == m.empty) {
+            m.grid[i+1][j-1] = m.sand;
+            m.grid[i][j] = m.empty;
+        }
+    }
+    else {
+        if (j > 0 && m.grid[i+1][j-1] == m.empty) {
+            m.grid[i+1][j-1] = m.sand;
+            m.grid[i][j] = m.empty;
+        }
+        else if (j < cols - 1 && m.grid[i+1][j+1] == m.empty) {
+            m.grid[i+1][j+1] = m.sand;
+            m.grid[i][j] = m.empty;
+        }
     }
 
 }
@@ -145,21 +165,84 @@ void checkWater(int i, int j) {
         m.grid[i][j] = m.empty;
     }
 }
-void checkFire() {
-
+void checkFire(int i, int j) {
+    if (m.step - m.fireloc[i][j] >= 2) {
+        m.grid[i][j] = m.empty;
+        return;
+    }
+    if (m.fireloc[i][j] == m.step) {
+        return;
+    }
+    if ((j < cols - 1 && m.grid[i][j+1] == m.water) || (j > 0 && m.grid[i][j-1] == m.water) || (i < rows - 1 && m.grid[i+1][j] == m.water) ||
+        (i > 0 && m.grid[i-1][j] == m.water) || (i < rows - 1 && j > 0 && m.grid[i+1][j-1] == m.water) || (i < rows - 1 && j < cols - 1 && m.grid[i+1][j+1] == m.water) ||
+        (i > 0 && j < cols - 1 && m.grid[i-1][j+1] == m.water) || (i > 0 && j > 0 && m.grid[i-1][j-1] == m.water)) {
+        m.grid[i][j] = m.empty;
+        return;
+        }
+    if (j < cols - 1 && m.grid[i][j+1] == m.wood) {
+        m.grid[i][j+1] = m.fire;
+        m.fireloc[i][j+1] = m.step;
+    }
+    if (j > 0 && m.grid[i][j-1] == m.wood) {
+        m.grid[i][j-1] = m.fire;
+        m.fireloc[i][j-1] = m.step;
+    }
+    if (i < rows - 1 && m.grid[i+1][j] == m.wood) {
+        m.grid[i+1][j] = m.fire;
+        m.fireloc[i+1][j] = m.step;
+    }
+    if (i > 0 && m.grid[i-1][j] == m.wood) {
+        m.grid[i-1][j] = m.fire;
+        m.fireloc[i-1][j] = m.step;
+    }
+    if (i < rows - 1 && j > 0 && m.grid[i+1][j-1] == m.wood) {
+        m.grid[i+1][j-1] = m.fire;
+        m.fireloc[i+1][j-1] = m.step;
+    }
+    if (i < rows - 1 && j < cols - 1 && m.grid[i+1][j+1] == m.wood) {
+        m.grid[i+1][j+1] = m.fire;
+        m.fireloc[i+1][j+1] = m.step;
+    }
+    if (i > 0 && j < cols - 1 && m.grid[i-1][j+1] == m.wood) {
+        m.grid[i-1][j+1] = m.fire;
+        m.fireloc[i-1][j+1] = m.step;
+    }
+    if (i > 0 && j > 0 && m.grid[i-1][j-1] == m.wood) {
+        m.grid[i-1][j-1] = m.fire;
+        m.fireloc[i-1][j-1] = m.step;
+    }
 }
 void UpdateGrid() {
+    m.step++;
     for (int i = rows - 1; i >= 0; i--) {
-        for (int j = 0; j < cols ; j++) {
-            if (m.grid[i][j] == m.sand) {
-                checkSand(i,j);
+        if (m.reversescan == false) {
+            for (int j = 0; j < cols ; j++) {
+                if (m.grid[i][j] == m.sand) {
+                    checkSand(i,j);
+                }
+                if (m.grid[i][j] == m.water) {
+                    checkWater(i,j);
+                }
+                if (m.grid[i][j] == m.fire) {
+                    checkFire(i,j);
+                }
             }
-            if (m.grid[i][j] == m.water) {
-                checkWater(i,j);
+        } else {
+            for (int j = cols - 1; j >= 0 ; j--) {
+                if (m.grid[i][j] == m.sand) {
+                    checkSand(i,j);
+                }
+                if (m.grid[i][j] == m.water) {
+                    checkWater(i,j);
+                }
+                if (m.grid[i][j] == m.fire) {
+                    checkFire(i,j);
+                }
             }
         }
     }
-    m.step++;
+    m.reversescan = !m.reversescan;
+    m.reversedirection = !m.reversedirection;
 }
 int main() {
     NewGrid();
