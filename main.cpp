@@ -5,6 +5,7 @@
 #include <conio.h>
 #include <windows.h>
 using namespace std;
+void PrintStatus();
 const int rows = 20;
 const int cols = 40;
 int cursorRow = 10;
@@ -43,6 +44,7 @@ void ShowGrid() {
             cout << m.grid[row][col];
         } cout << endl;
     }
+    PrintStatus();
 }
 void PrintmainMenu() {
     cout << "=======================================" << endl;
@@ -65,6 +67,63 @@ void PrintmainMenu() {
     cout << "\t\tGRID" << endl;
     cout << "========================================" << endl;
     ShowGrid();
+}
+void PrintStatus()
+{
+    if (m.selected=='S')
+    {
+        cout<<"SELECTED MATERIAL "<<" "<<"SAND";
+    }
+    else if (m.selected=='W')
+    {
+        cout<<"SELECTED MATERIAL "<<" "<<"WATER"<<endl;
+    }
+    else if (m.selected=='F')
+    {
+        cout<<"SELECTED MATERIAL "<<" "<<"FIRE"<<endl;
+    }
+    else if (m.selected=='O')
+    {
+        cout<<"SELECTED MATERIAL "<<" "<<"FIRE"<<endl;
+    }
+    else if (m.selected=='#')
+    {
+        cout<<"SELECTED MATERIAL "<<" "<<"WOOD";
+    }
+    cout<<"Cursor Position("<<cursorRow<<" ,"<<cursorCol<<")"<<endl;
+    if (m.status=='paused')
+    {
+        cout<<"SIMULATION"<<" "<<"PAUSE"<<endl;
+    }
+    else if (m.status=='running')
+    {
+        cout<<"Simulation"<<" "<<"MOVE"<<endl;
+    }
+    cout<<"STEPS"<<m.step<<endl;
+    if (m.speed=='1')
+    {
+        cout<<"Speed"<<" "<<m.speed<<"x";
+    }
+    else if (speed=='2')
+    {
+        cout<<"Speed"<<" "<<m.speed<<"x";
+    }
+    else if (speed=='3')
+    {
+        cout<<"Speed"<<" "<<m.speed<<"x";
+    }
+    else if (speed=='4')
+    {
+        cout<<"Speed"<<" "<<m.speed<<"x";
+    }
+    else if (speed=='5')
+    {
+        cout<<"Speed"<<" "<<m.speed<<"x";
+    }
+
+
+
+
 }
 void MoveCursor(char key) {
     if (key == 'w' && cursorRow > 0) {
@@ -97,6 +156,10 @@ void ChangeMaterial(char key) {
     } else if (key == '5') {
         m.selected = m.wood;
     }
+}
+void Erase Material(){
+
+    m.grid[cursorRow][cursorCol] = m.empty;
 }
 void PlaceMaterial() {
     m.grid[cursorRow][cursorCol] = m.selected;
