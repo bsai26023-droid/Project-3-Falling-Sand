@@ -1,6 +1,5 @@
 #include <iomanip>
 #include <iostream>
-#include <iomanip>
 #include <string>
 #include <conio.h>
 #include <windows.h>
@@ -339,81 +338,83 @@ void Save_File()
             }
             f<<endl;
         }
+        if (!f)
+        {
+            cout<<"Error while saving File";
+            return;
+        }
         f.close();
-        cout<<"Game Saved Successfully";
+
     }
 }
 void Load_File()
 {
     ifstream fin("data.txt");
-    if (!fin)
-    {
-        cout<<"File Not Opened"<<endl;
+    if(!fin){
+        cout<<"File Not Open";
         return;
     }
     char temp[20][40];
     int tempFire[20][40];
-    if (!(fin>>saved_rows>>saved_cols>> m.step))
-    {
-        cout<<"Invalid Data"<<endl;
+    fin>>saved_rows>>saved_cols>>m.step;
+    if(!fin){
+        cout<<"Data Cant Be Read";
         fin.close();
         return;
     }
-    if (saved_rows!=rows||saved_cols!=cols||m.step<0)
-        {
-            cout<<"Invalid Dimension"<<endl;
-            fin.close();
-            return;
-        }
-
-        for (int i=0;i<saved_rows;i++)
-        {
-            for (int j=0;j<saved_cols;j++)
-            {
-                if (!(fin>>m.grid[i][j]))
-                {
-                    cout<<"Invalid Data"<<endl;
-                    fin.close();
-                    return;
-                }
-                if (temp[i][j]!='.'&&temp[i][j]!='S'&&temp[i][j]!='W'&&temp[i][j]!='O'&&temp[i][j]!='F'&&temp[i][j]!='#')
-                {
-                    cout<<"Invalid Symbol"<<endl;
-                    fin.close();
-                    return;
-                }
-            }
-        }
-    for (int i=0;i<saved_rows;i++)
-    {
-        for (int j=0;j<saved_cols;j++)
-        {
-            if (!(fin>>tempFire[i][j]))
-            {
-                cout<<"Incomplete Fire Data"<<endl;
+    if(saved_rows<=0||saved_cols<=0||saved_rows>20||saved_cols>40){
+        cout<<"Invalid Dimensions";
+        fin.close();
+        return;
+    }
+    for(int i=0;i<saved_rows;i++){
+        for(int j=0;j<saved_cols;j++){
+            fin>>temp[i][j];
+            if(!fin){
+                cout<<"Data Not Read";
                 fin.close();
                 return;
             }
-            if (tempFire[i][j]<0||tempFire[i][j] > m.step)
-            {
-                cout<<"Invalid Fire Data"<<endl;
+            if(temp[i][j]!='.'&&temp[i][j]!='S'&&temp[i][j]!='W'&&temp[i][j]!='O'&&temp[i][j]!='F'&&temp[i][j]!='#'){
+                cout<<"Invalid Symbol";
                 fin.close();
                 return;
             }
         }
+
     }
-    for (int i=0;i<m.step;i++)
-    {
-        for (int j=0;j<saved_cols;j++)
-        {
-                    m.grid[i][j]=temp[i][j];
-                    m.fireloc[i][j]=tempFire[i][j];
+    for(int i=0;i<saved_rows;i++){
+        for(int j=0;j<saved_cols;j++){
+            fin>>tempFire[i][j];
+            if(!fin){
+                cout<<"Couldnt Read Data";
+                fin.close();
+                return;
+            }
+            if(tempFire[i][j]<0&&tempFire[i][j]>m.step)
+            {
+                cout<<"Invalid Data";
+                fin.close();
+                return;
+            }
+        }
+
+    }
+    for(int i=0;i<saved_rows;i++){
+        for(int j=0;j<saved_cols;j++){
+            m.grid[i][j]=temp[i][j];
+            m.fireloc[i][j]=tempFire[i][j];
         }
     }
 
-            m.status="paused";
-            fin.close();
-            cout<<"Game Loaded Successfully";
+    m.status="paused";
+    if(cursorRow>=saved_rows||cursorRow<0||cursorCol>=saved_cols||cursorCol<0){
+        cursorRow=0;
+        cursorCol=0;
+    }
+    fin.close();
+    cout<<"Game Loaded Successfully";
+
 }
 
     int main(){
