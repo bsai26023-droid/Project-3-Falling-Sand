@@ -4,7 +4,9 @@
 #include <string>
 #include <conio.h>
 #include <windows.h>
+#include<fstream>
 using namespace std;
+
 void PrintStatus();
 const int rows = 20;
 const int cols = 40;
@@ -26,6 +28,7 @@ struct Material {
     bool reversescan = false;
     bool reversedirection = false;
 };
+
 Material m;
 void NewGrid() {
     for (int row = 0; row < rows; row++) {
@@ -63,6 +66,7 @@ void PrintmainMenu() {
     cout << "N: SINGLE STEP" << endl;
     cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
     cout << "Q: QUIT" << endl;
+    cout<<  "L: LOAD"<<endl;
     cout << "========================================" << endl;
     cout << "\t\tGRID" << endl;
     cout << "========================================" << endl;
@@ -91,11 +95,11 @@ void PrintStatus()
         cout<<"SELECTED MATERIAL "<<" "<<"WOOD";
     }
     cout<<"Cursor Position("<<cursorRow<<" ,"<<cursorCol<<")"<<endl;
-    if (m.status=='paused')
+    if (m.status == "paused")
     {
         cout<<"SIMULATION"<<" "<<"PAUSE"<<endl;
     }
-    else if (m.status=='running')
+    else if (m.status == "running")
     {
         cout<<"Simulation"<<" "<<"MOVE"<<endl;
     }
@@ -104,25 +108,22 @@ void PrintStatus()
     {
         cout<<"Speed"<<" "<<m.speed<<"x";
     }
-    else if (speed=='2')
+    else if (m.speed=='2')
     {
         cout<<"Speed"<<" "<<m.speed<<"x";
     }
-    else if (speed=='3')
+    else if (m.speed=='3')
     {
         cout<<"Speed"<<" "<<m.speed<<"x";
     }
-    else if (speed=='4')
+    else if (m.speed=='4')
     {
         cout<<"Speed"<<" "<<m.speed<<"x";
     }
-    else if (speed=='5')
+    else if (m.speed=='5')
     {
         cout<<"Speed"<<" "<<m.speed<<"x";
     }
-
-
-
 
 }
 void MoveCursor(char key) {
@@ -157,7 +158,7 @@ void ChangeMaterial(char key) {
         m.selected = m.wood;
     }
 }
-void Erase Material(){
+void Erase_Material(){
 
     m.grid[cursorRow][cursorCol] = m.empty;
 }
@@ -307,48 +308,174 @@ void UpdateGrid() {
     m.reversescan = !m.reversescan;
     m.reversedirection = !m.reversedirection;
 }
-int main() {
-    NewGrid();
-    PrintmainMenu();
-    char key;
-    while(true) {
-        if (_kbhit()) {
-            key = _getch();
-            if (key == 'w' || key == 'a' || key == 'd' || key == 's') {
-                MoveCursor(key);
-                system("cls");
-                ShowGrid();
-            } else if (key == '-'|| key == '+') {
-                UpdateSpeed(key);
-            } else if (key == '1' || key == '2' || key == '3' || key == '4' || key == '5') {
-                ChangeMaterial(key);
-            } else if (key == ' ') {
-                PlaceMaterial();
-                system("cls");
-                ShowGrid();
-            } else if (key == 'p') {
-                changeStatus();
-            } else if (key == 'n' && m.status == "paused") {
-                UpdateGrid();
-                system("cls");
-                ShowGrid();
+int saved_rows,saved_cols;
+void Save_File()
+{
+    ofstream f("data.txt");
+    if (!f)
+    {
+        cout<<"File Not Opened"<<endl;
+        return;
+    }
+    else
+    {
+        cout<<"File Opened Successfully"<<endl;
+        f<<rows<<" "<<cols<<endl;
+        f<<m.step<<endl;
+
+        for (int i=0; i<rows; i++)
+        {
+            for (int j=0; j<cols; j++)
+            {
+                f<<m.grid[i][j];
+            }
+            f<<endl;
+        }
+        for (int i=0;i<rows; i++)
+        {
+            for (int j=0; j<cols; j++)
+            {
+                f<<m.fireloc[i][j];
+            }
+            f<<endl;
+        }
+        f.close();
+        cout<<"Game Saved Successfully";
+    }
+}
+void Load_File()
+{
+    ifstream fin("data.txt");
+    if (!fin)
+    {
+        cout<<"File Not Opened"<<endl;
+        return;
+    }
+    char temp[20][40];
+    int tempFire[20][40];
+    if (!(fin>>saved_rows>>saved_cols>> m.step))
+    {
+        cout<<"Invalid Data"<<endl;
+        fin.close();
+        return;
+    }
+    if (saved_rows!=rows||saved_cols!=cols||m.step<0)
+        {
+            cout<<"Invalid Dimension"<<endl;
+            fin.close();
+            return;
+        }
+
+        for (int i=0;i<saved_rows;i++)
+        {
+            for (int j=0;j<saved_cols;j++)
+            {
+                if (!(fin>>m.grid[i][j]))
+                {
+                    cout<<"Invalid Data"<<endl;
+                    fin.close();
+                    return;
+                }
+                if (temp[i][j]!='.'&&temp[i][j]!='S'&&temp[i][j]!='W'&&temp[i][j]!='O'&&temp[i][j]!='F'&&temp[i][j]!='#')
+                {
+                    cout<<"Invalid Symbol"<<endl;
+                    fin.close();
+                    return;
+                }
             }
         }
-        if (m.status == "running") {
-            UpdateGrid();
-            system("cls");
-            ShowGrid();
-            if (m.speed == 1) {
-                Sleep(1000);
-            } else if (m.speed == 2) {
-                Sleep(500);
-            } else if (m.speed == 3) {
-                Sleep(333);
-            } else if (m.speed == 4) {
-                Sleep(250);
-            } else if (m.speed == 5) {
-                Sleep(200);
+    for (int i=0;i<saved_rows;i++)
+    {
+        for (int j=0;j<saved_cols;j++)
+        {
+            if (!(fin>>tempFire[i][j]))
+            {
+                cout<<"Incomplete Fire Data"<<endl;
+                fin.close();
+                return;
+            }
+            if (tempFire[i][j]<0||tempFire[i][j] > m.step)
+            {
+                cout<<"Invalid Fire Data"<<endl;
+                fin.close();
+                return;
             }
         }
     }
+    for (int i=0;i<m.step;i++)
+    {
+        for (int j=0;j<saved_cols;j++)
+        {
+                    m.grid[i][j]=temp[i][j];
+                    m.fireloc[i][j]=tempFire[i][j];
+        }
+    }
+
+            m.status="paused";
+            fin.close();
+            cout<<"Game Loaded Successfully";
 }
+
+    int main(){
+        NewGrid();
+        PrintmainMenu();
+        char key;
+        while(true)
+        {
+            if (_kbhit()) {
+                key = _getch();
+                if (key == 'w' || key == 'a' || key == 'd' || key == 's') {
+                    MoveCursor(key);
+                    system("cls");
+                    ShowGrid();
+                } else if (key == '-'|| key == '+') {
+                    UpdateSpeed(key);
+                } else if (key == '1' || key == '2' || key == '3' || key == '4' || key == '5') {
+                    ChangeMaterial(key);
+                } else if (key == ' ') {
+                    PlaceMaterial();
+                    system("cls");
+                    ShowGrid();
+                } else if (key == 'e')
+                {
+                    Erase_Material();
+                }
+                else if (key == 'p') {
+                    changeStatus();
+                } else if (key == 'n' && m.status == "paused") {
+                    UpdateGrid();
+                    system("cls");
+                    ShowGrid();
+                }
+                if (key=='q')
+                {
+                    Save_File();
+                    exit(0);
+                }
+                if (key=='l')
+                {
+                    Load_File();
+                }
+            }
+            if (m.status == "running")
+            {
+                UpdateGrid();
+                system("cls");
+                ShowGrid();
+                if (m.speed == 1) {
+                    Sleep(1000);
+                } else if (m.speed == 2) {
+                    Sleep(500);
+                } else if (m.speed == 3) {
+                    Sleep(333);
+                } else if (m.speed == 4) {
+                    Sleep(250);
+                } else if (m.speed == 5)
+                {
+                    Sleep(200);
+                }
+            }
+
+        }
+    }
+
