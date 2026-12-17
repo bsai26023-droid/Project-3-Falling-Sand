@@ -48,6 +48,57 @@ void ShowGrid() {
     }
     PrintStatus();
 }
+void Clear_Grid()
+{
+    for (int i=0;i<rows;i++)
+    {
+        for (int j=0;j<cols;j++)
+        {
+            m.grid[i][j]='.';
+            m.fireloc[i][j]=0;
+        }
+    }
+}
+void Reset_Grid()
+{
+    Clear_Grid();
+    m.step=0;
+    cursorRow=10;
+    cursorCol=20;
+    m.status="paused";
+    m.speed=1;
+    m.reversescan=false;
+    m.reversedirection=false;
+    system("cls");
+    ShowGrid();
+}
+void Help_Section()
+{
+    system("cls");
+    cout<<"Help / Show Controls"<<endl;
+    cout << "CONTROLS:" << endl;
+    cout<<"W/A/S/D ---------- Move Cursor"<<endl;
+    cout << "1: SELECT SAND" << endl;
+    cout << "2: SELECT WATER" << endl;
+    cout << "3: SELECT STONE" << endl;
+    cout << "4: SELECT FIRE" << endl;
+    cout << "5: SELECT WOOD" << endl;
+    cout << "SPACE: PLACE MATERIAL" << endl;
+    cout << "E: ERASE MATERIAL" << endl;
+    cout << "P: PAUSE/UNPAUSE" << endl;
+    cout << "N: SINGLE STEP" << endl;
+    cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
+    cout << "Q: QUIT" << endl;
+    cout<<  "L: LOAD"<<endl;
+    cout<<  "C: CLEAR SCREEN"<<endl;
+    cout<<  "R: RESET SCREEN"<<endl;
+    cout<<  "H: HELP/SHOE CONTROLS"<<endl;
+    cout<<  "PRESS ANY KEY TO RETURN"<<endl;
+    _getch();
+    system("cls");
+    ShowGrid();
+
+}
 void PrintmainMenu() {
     cout << "=======================================" << endl;
     cout << "\tFALLING SAND SIMULATION" << endl;
@@ -66,6 +117,9 @@ void PrintmainMenu() {
     cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
     cout << "Q: QUIT" << endl;
     cout<<  "L: LOAD"<<endl;
+    cout<<  "C: CLEAR SCREEN"<<endl;
+    cout<<  "R: RESET SCREEN"<<endl;
+    cout<<  "H: HELP/SHOE CONTROLS"<<endl;
     cout << "========================================" << endl;
     cout << "\t\tGRID" << endl;
     cout << "========================================" << endl;
@@ -391,7 +445,7 @@ void Load_File()
                 fin.close();
                 return;
             }
-            if(tempFire[i][j]<0&&tempFire[i][j]>m.step)
+            if(tempFire[i][j]<0||tempFire[i][j]>m.step)
             {
                 cout<<"Invalid Data";
                 fin.close();
@@ -453,9 +507,23 @@ void Load_File()
                     Save_File();
                     exit(0);
                 }
-                if (key=='l')
+                if (key=='l'||key=='L')
                 {
                     Load_File();
+                }
+                if (key=='c'||key=='C')
+                {
+                    Clear_Grid();
+                    system("cls");
+                    ShowGrid();
+                }
+                if (key=='r'||key=='R')
+                {
+                    Reset_Grid();
+                }
+                if (key=='h'||key=='H')
+                {
+                    Help_Section();
                 }
             }
             if (m.status == "running")
