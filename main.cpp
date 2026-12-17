@@ -1,6 +1,5 @@
 #include <iomanip>
 #include <iostream>
-#include <iomanip>
 #include <string>
 #include <conio.h>
 #include <windows.h>
@@ -15,6 +14,7 @@ int cursorCol = 20;
 struct Material {
     char grid[rows][cols];
     int fireloc[rows][cols];
+    bool moved[rows][cols];
     char empty = '.';
     char fire = 'F';
     char water = 'W';
@@ -34,6 +34,9 @@ void NewGrid() {
     for (int row = 0; row < rows; row++) {
         for (int col = 0; col < cols; col++) {
             m.grid[row][col] = '.';
+            m.fireloc[row][col] = 0;
+            m.moved[row][col] = false;
+
         }
     }
 }
@@ -48,6 +51,57 @@ void ShowGrid() {
         } cout << endl;
     }
     PrintStatus();
+}
+void Clear_Grid()
+{
+    for (int i=0;i<rows;i++)
+    {
+        for (int j=0;j<cols;j++)
+        {
+            m.grid[i][j]='.';
+            m.fireloc[i][j]=0;
+        }
+    }
+}
+void Reset_Grid()
+{
+    Clear_Grid();
+    m.step=0;
+    cursorRow=10;
+    cursorCol=20;
+    m.status="paused";
+    m.speed=1;
+    m.reversescan=false;
+    m.reversedirection=false;
+    system("cls");
+    ShowGrid();
+}
+void Help_Section()
+{
+    system("cls");
+    cout<<"Help / Show Controls"<<endl;
+    cout << "CONTROLS:" << endl;
+    cout<<"W/A/S/D ---------- Move Cursor"<<endl;
+    cout << "1: SELECT SAND" << endl;
+    cout << "2: SELECT WATER" << endl;
+    cout << "3: SELECT STONE" << endl;
+    cout << "4: SELECT FIRE" << endl;
+    cout << "5: SELECT WOOD" << endl;
+    cout << "SPACE: PLACE MATERIAL" << endl;
+    cout << "E: ERASE MATERIAL" << endl;
+    cout << "P: PAUSE/UNPAUSE" << endl;
+    cout << "N: SINGLE STEP" << endl;
+    cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
+    cout << "Q: QUIT" << endl;
+    cout<<  "L: LOAD"<<endl;
+    cout<<  "C: CLEAR SCREEN"<<endl;
+    cout<<  "R: RESET SCREEN"<<endl;
+    cout<<  "H: HELP/SHOE CONTROLS"<<endl;
+    cout<<  "PRESS ANY KEY TO RETURN"<<endl;
+    _getch();
+    system("cls");
+    ShowGrid();
+
 }
 void PrintmainMenu() {
     cout << "=======================================" << endl;
@@ -67,6 +121,9 @@ void PrintmainMenu() {
     cout << "+/-: ADJUST SPEED (RANGE 1X TO 5X)" << endl;
     cout << "Q: QUIT" << endl;
     cout<<  "L: LOAD"<<endl;
+    cout<<  "C: CLEAR SCREEN"<<endl;
+    cout<<  "R: RESET SCREEN"<<endl;
+    cout<<  "H: HELP/SHOE CONTROLS"<<endl;
     cout << "========================================" << endl;
     cout << "\t\tGRID" << endl;
     cout << "========================================" << endl;
@@ -74,57 +131,58 @@ void PrintmainMenu() {
 }
 void PrintStatus()
 {
+    cout << "=======================================" << endl;
     if (m.selected=='S')
     {
-        cout<<"SELECTED MATERIAL "<<" "<<"SAND";
+        cout<<"SELECTED MATERIAL :"<<" "<<"SAND"<<endl;
     }
     else if (m.selected=='W')
     {
-        cout<<"SELECTED MATERIAL "<<" "<<"WATER"<<endl;
+        cout<<"SELECTED MATERIAL :"<<" "<<"WATER"<<endl;
     }
     else if (m.selected=='F')
     {
-        cout<<"SELECTED MATERIAL "<<" "<<"FIRE"<<endl;
+        cout<<"SELECTED MATERIAL :"<<" "<<"FIRE"<<endl;
     }
     else if (m.selected=='O')
     {
-        cout<<"SELECTED MATERIAL "<<" "<<"FIRE"<<endl;
+        cout<<"SELECTED MATERIAL :"<<" "<<"FIRE"<<endl;
     }
     else if (m.selected=='#')
     {
-        cout<<"SELECTED MATERIAL "<<" "<<"WOOD";
+        cout<<"SELECTED MATERIAL :"<<" "<<"WOOD";
     }
-    cout<<"Cursor Position("<<cursorRow<<" ,"<<cursorCol<<")"<<endl;
+    cout<<"Cursor Position : ("<<cursorRow<<","<<cursorCol<<")"<<endl;
     if (m.status == "paused")
     {
-        cout<<"SIMULATION"<<" "<<"PAUSE"<<endl;
+        cout<<"SIMULATION :"<<" "<<"PAUSED"<<endl;
     }
     else if (m.status == "running")
     {
-        cout<<"Simulation"<<" "<<"MOVE"<<endl;
+        cout<<"SIMULATION"<<" : "<<"RUNNING"<<endl;
     }
-    cout<<"STEPS"<<m.step<<endl;
+    cout<<"STEP : "<<m.step<<endl;
     if (m.speed=='1')
     {
-        cout<<"Speed"<<" "<<m.speed<<"x";
+        cout<<"Speed"<<" : "<<m.speed<<"x";
     }
     else if (m.speed=='2')
     {
-        cout<<"Speed"<<" "<<m.speed<<"x";
+        cout<<"Speed"<<" : "<<m.speed<<"x";
     }
     else if (m.speed=='3')
     {
-        cout<<"Speed"<<" "<<m.speed<<"x";
+        cout<<"Speed"<<" : "<<m.speed<<"x";
     }
     else if (m.speed=='4')
     {
-        cout<<"Speed"<<" "<<m.speed<<"x";
+        cout<<"Speed"<<" : "<<m.speed<<"x";
     }
     else if (m.speed=='5')
     {
-        cout<<"Speed"<<" "<<m.speed<<"x";
+        cout<<"Speed"<<" : "<<m.speed<<"x";
     }
-
+    cout << endl;
 }
 void MoveCursor(char key) {
     if (key == 'w' && cursorRow > 0) {
@@ -177,56 +235,92 @@ void changeStatus() {
 }
 
 void checkSand(int i, int j) {
-    if (m.grid[i][j] != m.sand) {
+    if (m.grid[i][j] != m.sand || m.moved[i][j]) {
         return;
     }
-
-    if (i < rows - 1 && (m.grid[i+1][j] == m.empty || m.grid[i+1][j] == m.water)) {
+    if (i < rows - 1 &&
+        (m.grid[i+1][j] == m.empty ||
+        (m.grid[i+1][j] == m.water && !m.moved[i+1][j]))) {
         char temp = m.grid[i+1][j];
         m.grid[i+1][j] = m.sand;
-        m.grid[i][j] = m.empty;
         m.grid[i][j] = temp;
+        m.moved[i+1][j] = true;
+        if (temp == m.water) {
+            m.moved[i][j] = true;
+        }
     } else if (m.reversedirection == false) {
-        if (j < cols - 1 && m.grid[i+1][j+1] == m.empty) {
+        if (i < rows - 1 && j < cols - 1 && m.grid[i+1][j+1] == m.empty) {
             m.grid[i+1][j+1] = m.sand;
             m.grid[i][j] = m.empty;
+            m.moved[i+1][j+1] = true;
         }
-        else if (j > 0 && m.grid[i+1][j-1] == m.empty) {
+        else if (i < rows - 1 && j > 0 && m.grid[i+1][j-1] == m.empty) {
             m.grid[i+1][j-1] = m.sand;
             m.grid[i][j] = m.empty;
+            m.moved[i+1][j-1] = true;
         }
-    }
-    else {
-        if (j > 0 && m.grid[i+1][j-1] == m.empty) {
+    } else {
+        if (i < rows - 1 && j > 0 &&
+            m.grid[i+1][j-1] == m.empty) {
             m.grid[i+1][j-1] = m.sand;
             m.grid[i][j] = m.empty;
-        }
-        else if (j < cols - 1 && m.grid[i+1][j+1] == m.empty) {
+            m.moved[i+1][j-1] = true;
+        } else if (i < rows - 1 && j < cols - 1 &&
+                 m.grid[i+1][j+1] == m.empty) {
             m.grid[i+1][j+1] = m.sand;
             m.grid[i][j] = m.empty;
+            m.moved[i+1][j+1] = true;
         }
     }
-
 }
 void checkWater(int i, int j) {
-    if (m.grid[i][j] != m.water) {
+    if (m.grid[i][j] != m.water || m.moved[i][j]) {
         return;
     }
     if (i < rows - 1 && m.grid[i+1][j] == m.empty) {
         m.grid[i+1][j] = m.water;
         m.grid[i][j] = m.empty;
-    } else if (j < cols -1  && i < rows - 1 && m.grid[i+1][j+1] == m.empty) {
-        m.grid[i+1][j+1] = m.water;
-        m.grid[i][j] = m.empty;
-    } else if ( i < rows - 1 && j > 0 && m.grid[i+1][j-1] == m.empty) {
-        m.grid[i+1][j-1] = m.water;
-        m.grid[i][j] = m.empty;
-    } else if (j < cols - 1 && m.grid[i][j+1] == m.empty) {
-        m.grid[i][j+1] = m.water;
-        m.grid[i][j] = m.empty;
-    } else if (j > 0 && m.grid[i][j-1] == m.empty) {
-        m.grid[i][j-1] = m.water;
-        m.grid[i][j] = m.empty;
+        m.moved[i+1][j] = true;
+    } else if (m.reversedirection == false) {
+        if (i < rows - 1 && j < cols - 1 &&
+            m.grid[i+1][j+1] == m.empty) {
+            m.grid[i+1][j+1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i+1][j+1] = true;
+        } else if (i < rows - 1 && j > 0 &&
+                 m.grid[i+1][j-1] == m.empty) {
+            m.grid[i+1][j-1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i+1][j-1] = true;
+        } else if (j < cols - 1 && m.grid[i][j+1] == m.empty) {
+            m.grid[i][j+1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i][j+1] = true;
+        } else if (j > 0 && m.grid[i][j-1] == m.empty) {
+            m.grid[i][j-1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i][j-1] = true;
+        }
+    } else {
+        if (i < rows - 1 && j > 0 &&
+            m.grid[i+1][j-1] == m.empty) {
+            m.grid[i+1][j-1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i+1][j-1] = true;
+        } else if (i < rows - 1 && j < cols - 1 &&
+                 m.grid[i+1][j+1] == m.empty) {
+            m.grid[i+1][j+1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i+1][j+1] = true;
+        } else if (j > 0 && m.grid[i][j-1] == m.empty) {
+            m.grid[i][j-1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i][j-1] = true;
+        } else if (j < cols - 1 && m.grid[i][j+1] == m.empty) {
+            m.grid[i][j+1] = m.water;
+            m.grid[i][j] = m.empty;
+            m.moved[i][j+1] = true;
+        }
     }
 }
 void checkFire(int i, int j) {
@@ -278,29 +372,34 @@ void checkFire(int i, int j) {
 }
 void UpdateGrid() {
     m.step++;
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            m.moved[i][j] = false;
+        }
+    }
     for (int i = rows - 1; i >= 0; i--) {
         if (m.reversescan == false) {
-            for (int j = 0; j < cols ; j++) {
-                if (m.grid[i][j] == m.sand) {
-                    checkSand(i,j);
+            for (int j = 0; j < cols; j++) {
+                if (m.grid[i][j] == m.sand && !m.moved[i][j]) {
+                    checkSand(i, j);
                 }
-                if (m.grid[i][j] == m.water) {
-                    checkWater(i,j);
+                if (m.grid[i][j] == m.water && !m.moved[i][j]) {
+                    checkWater(i, j);
                 }
                 if (m.grid[i][j] == m.fire) {
-                    checkFire(i,j);
+                    checkFire(i, j);
                 }
             }
         } else {
-            for (int j = cols - 1; j >= 0 ; j--) {
-                if (m.grid[i][j] == m.sand) {
-                    checkSand(i,j);
+            for (int j = cols - 1; j >= 0; j--) {
+                if (m.grid[i][j] == m.sand && !m.moved[i][j]) {
+                    checkSand(i, j);
                 }
-                if (m.grid[i][j] == m.water) {
-                    checkWater(i,j);
+                if (m.grid[i][j] == m.water && !m.moved[i][j]) {
+                    checkWater(i, j);
                 }
                 if (m.grid[i][j] == m.fire) {
-                    checkFire(i,j);
+                    checkFire(i, j);
                 }
             }
         }
@@ -339,143 +438,156 @@ void Save_File()
             }
             f<<endl;
         }
+        for (int i=0; i<rows; i++) {
+            for (int j=0; j<cols; j++) {
+                f<<m.moved[i][j];
+            }
+        }
+        f<<endl;
+        if (!f)
+        {
+            cout<<"Error while saving File";
+            return;
+        }
         f.close();
-        cout<<"Game Saved Successfully";
+
     }
 }
-void Load_File()
-{
+void Load_File() {
     ifstream fin("data.txt");
-    if (!fin)
-    {
-        cout<<"File Not Opened"<<endl;
+    if(!fin){
+        cout<<"File Not Open";
         return;
     }
     char temp[20][40];
     int tempFire[20][40];
-    if (!(fin>>saved_rows>>saved_cols>> m.step))
-    {
-        cout<<"Invalid Data"<<endl;
+    bool tempmoved[20][40];
+    fin>>saved_rows>>saved_cols>>m.step;
+    if(!fin){
+        cout<<"Data Cant Be Read";
         fin.close();
         return;
     }
-    if (saved_rows!=rows||saved_cols!=cols||m.step<0)
-        {
-            cout<<"Invalid Dimension"<<endl;
-            fin.close();
-            return;
-        }
-
-        for (int i=0;i<saved_rows;i++)
-        {
-            for (int j=0;j<saved_cols;j++)
-            {
-                if (!(fin>>m.grid[i][j]))
-                {
-                    cout<<"Invalid Data"<<endl;
-                    fin.close();
-                    return;
-                }
-                if (temp[i][j]!='.'&&temp[i][j]!='S'&&temp[i][j]!='W'&&temp[i][j]!='O'&&temp[i][j]!='F'&&temp[i][j]!='#')
-                {
-                    cout<<"Invalid Symbol"<<endl;
-                    fin.close();
-                    return;
-                }
-            }
-        }
-    for (int i=0;i<saved_rows;i++)
-    {
-        for (int j=0;j<saved_cols;j++)
-        {
-            if (!(fin>>tempFire[i][j]))
-            {
-                cout<<"Incomplete Fire Data"<<endl;
+    if(saved_rows<=0||saved_cols<=0||saved_rows>20||saved_cols>40){
+        cout<<"Invalid Dimensions";
+        fin.close();
+        return;
+    }
+    for(int i=0;i<saved_rows;i++){
+        for(int j=0;j<saved_cols;j++){
+            fin>>temp[i][j];
+            if(!fin){
+                cout<<"Data Not Read";
                 fin.close();
                 return;
             }
-            if (tempFire[i][j]<0||tempFire[i][j] > m.step)
-            {
-                cout<<"Invalid Fire Data"<<endl;
+            if(temp[i][j]!='.'&&temp[i][j]!='S'&&temp[i][j]!='W'&&temp[i][j]!='O'&&temp[i][j]!='F'&&temp[i][j]!='#'){
+                cout<<"Invalid Symbol";
                 fin.close();
                 return;
             }
         }
     }
-    for (int i=0;i<m.step;i++)
-    {
-        for (int j=0;j<saved_cols;j++)
-        {
-                    m.grid[i][j]=temp[i][j];
-                    m.fireloc[i][j]=tempFire[i][j];
+    for(int i=0;i<saved_rows;i++) {
+        for(int j=0;j<saved_cols;j++){
+            fin>>tempFire[i][j];
+        }
+        for (int i=0; i<rows; i++) {
+            for (int j=0; j<cols; j++) {
+                fin>>tempmoved[i][j];
+            }
+        }
+        for(int i=0;i<saved_rows;i++){
+            for(int j=0;j<saved_cols;j++){
+                m.grid[i][j]=temp[i][j];
+                m.fireloc[i][j]=tempFire[i][j];
+                m.moved[i][j]=tempmoved[i][j];
+            }
         }
     }
 
-            m.status="paused";
-            fin.close();
-            cout<<"Game Loaded Successfully";
+    m.status="paused";
+    if(cursorRow>=saved_rows||cursorRow<0||cursorCol>=saved_cols||cursorCol<0){
+        cursorRow=0;
+        cursorCol=0;
+    }
+    fin.close();
+    cout<<"Game Loaded Successfully";
+
 }
-
-    int main(){
-        NewGrid();
-        PrintmainMenu();
-        char key;
-        while(true)
-        {
-            if (_kbhit()) {
-                key = _getch();
-                if (key == 'w' || key == 'a' || key == 'd' || key == 's') {
-                    MoveCursor(key);
-                    system("cls");
-                    ShowGrid();
-                } else if (key == '-'|| key == '+') {
-                    UpdateSpeed(key);
-                } else if (key == '1' || key == '2' || key == '3' || key == '4' || key == '5') {
-                    ChangeMaterial(key);
-                } else if (key == ' ') {
-                    PlaceMaterial();
-                    system("cls");
-                    ShowGrid();
-                } else if (key == 'e')
-                {
-                    Erase_Material();
-                }
-                else if (key == 'p') {
-                    changeStatus();
-                } else if (key == 'n' && m.status == "paused") {
-                    UpdateGrid();
-                    system("cls");
-                    ShowGrid();
-                }
-                if (key=='q')
-                {
-                    Save_File();
-                    exit(0);
-                }
-                if (key=='l')
-                {
-                    Load_File();
-                }
-            }
-            if (m.status == "running")
+int main() {
+    NewGrid();
+    PrintmainMenu();
+    char key;
+    while(true)
+    {
+        if (_kbhit()) {
+            key = _getch();
+            if (key == 'w' || key == 'a' || key == 'd' || key == 's') {
+                MoveCursor(key);
+                system("cls");
+                ShowGrid();
+            } else if (key == '-'|| key == '+') {
+                UpdateSpeed(key);
+            } else if (key == '1' || key == '2' || key == '3' || key == '4' || key == '5') {
+                ChangeMaterial(key);
+            } else if (key == ' ') {
+                PlaceMaterial();
+                system("cls");
+                ShowGrid();
+            } else if (key == 'e')
             {
+                Erase_Material();
+            }
+            else if (key == 'p') {
+                changeStatus();
+            } else if (key == 'n' && m.status == "paused") {
                 UpdateGrid();
                 system("cls");
                 ShowGrid();
-                if (m.speed == 1) {
-                    Sleep(1000);
-                } else if (m.speed == 2) {
-                    Sleep(500);
-                } else if (m.speed == 3) {
-                    Sleep(333);
-                } else if (m.speed == 4) {
-                    Sleep(250);
-                } else if (m.speed == 5)
-                {
-                    Sleep(200);
-                }
             }
-
+            if (key=='q')
+            {
+                Save_File();
+                exit(0);
+            }
+            if (key=='l'||key=='L')
+            {
+                Load_File();
+            }
+            if (key=='c'||key=='C')
+            {
+                Clear_Grid();
+                system("cls");
+                ShowGrid();
+            }
+            if (key=='r'||key=='R')
+            {
+                Reset_Grid();
+            }
+            if (key=='h'||key=='H')
+            {
+                Help_Section();
+            }
         }
-    }
+        if (m.status == "running")
+        {
+            UpdateGrid();
+            system("cls");
+            ShowGrid();
+            if (m.speed == 1) {
+                Sleep(1000);
+            } else if (m.speed == 2) {
+                Sleep(500);
+            } else if (m.speed == 3) {
+                Sleep(333);
+            } else if (m.speed == 4) {
+                Sleep(250);
+            } else if (m.speed == 5)
+            {
+                Sleep(200);
+            }
+        }
 
+    }
+}
